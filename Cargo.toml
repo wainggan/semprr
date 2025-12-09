@@ -1,0 +1,7 @@
+[package]
+name = "semprr"
+version = "0.1.0"
+edition = "2024"
+description = "semantic versioning encoding and decoding"
+
+[dependencies]
