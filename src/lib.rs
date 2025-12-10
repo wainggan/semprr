@@ -75,6 +75,7 @@ impl<'a> SemVer<'a> {
 	/// # Ok(())
 	/// # }
 	/// ```
+	#[inline]
 	pub fn major(&self) -> u64 {
 		self.major
 	}
@@ -91,6 +92,7 @@ impl<'a> SemVer<'a> {
 	/// # Ok(())
 	/// # }
 	/// ```
+	#[inline]
 	pub fn minor(&self) -> u64 {
 		self.minor
 	}
@@ -107,13 +109,14 @@ impl<'a> SemVer<'a> {
 	/// # Ok(())
 	/// # }
 	/// ```
+	#[inline]
 	pub fn patch(&self) -> u64 {
 		self.patch
 	}
 
 	/// returns an iterator to prerelease fields.
 	/// 
-	/// # examples
+	/// ## examples
 	/// 
 	/// ```
 	/// # fn main() -> Result<(), Box<dyn core::error::Error>> {
@@ -129,13 +132,14 @@ impl<'a> SemVer<'a> {
 	/// # Ok(())
 	/// # }
 	/// ```
+	#[inline]
 	pub fn prerelease(&self) -> impl Iterator<Item = Field<'_>> {
 		self.pre.iter().cloned()
 	}
 
 	/// returns an iterator to metadata fields.
 	/// 
-	/// # examples
+	/// ## examples
 	/// 
 	/// ```
 	/// # fn main() -> Result<(), Box<dyn core::error::Error>> {
@@ -151,6 +155,7 @@ impl<'a> SemVer<'a> {
 	/// # Ok(())
 	/// # }
 	/// ```
+	#[inline]
 	pub fn metadata(&self) -> impl Iterator<Item = Field<'_>> {
 		self.meta.iter().cloned()
 	}
@@ -281,7 +286,9 @@ impl<'a> SemVer<'a> {
 					Err(_) => Field::Identifier(try_identifier(section)?),
 				};
 
-				fields.push(field);
+				if fields.push(field).is_err() {
+					break;
+				}
 			}
 
 			Ok(())
@@ -308,7 +315,7 @@ impl<'a> SemVer<'a> {
 	/// 
 	/// see also: [`SemVer::decode()`]
 	/// 
-	/// # examples
+	/// ## examples
 	/// 
 	/// basic usage:
 	/// 
@@ -481,10 +488,27 @@ impl core::fmt::Debug for SemVer<'_> {
 }
 
 
+/// error type, generated from [`SemVer::decode()`].
 #[derive(Debug, PartialEq)]
 pub enum Error {
+	/// the version contained an empty field (ex: `1..0`, `1.0.0-`).
 	EmptyField,
+
+	/// the version contained a leading zero (ex: `1.01.0`, `1.0.0-03`)
+	/// 
+	/// note a subtlety here: `1.0.0-03x` has a prerelease field that
+	/// starts with a zero, but is nonetheless valid since it gets parsed
+	/// as an identifier thanks to the `x` character.
 	LeadingZero,
+
+	/// the version contained an invalid character.
+	/// 
+	/// semantic versions must be entirely ascii and entirely consisting of
+	/// only the following characters:
+	/// `[A-Z]`, `[a-z]`, `[0-9]`, `'.'`, `'+'`, and `'-'`.
+	/// 
+	/// this error may also be generated if a character appeared in an
+	/// invalid location (ex `1.0.0-0+0+0`).
 	InvalidChar,
 }
 

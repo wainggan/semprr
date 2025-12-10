@@ -6,18 +6,29 @@
 create a [`SemVer`] from scratch using [`SemVer::new()`], or create one from a string using [`SemVer::decode()`]. encode a version back into a string using [`SemVer::encode()`]. `SemVer` also implements `Ord`, allowing for simple precedence comparing.
 
 ```rust
-# fn main() -> Result<(), Box<dyn core::error::Error>> {
-# use semprr::SemVer;
-let semver = SemVer::decode("1.24.7")?;
+use semprr::SemVer;
 
-assert_eq!(semver.major(), 1);
-assert_eq!(semver.minor(), 24);
-assert_eq!(semver.patch(), 7);
+fn main() -> Result<(), Box<dyn core::error::Error>> {
+    let semver = SemVer::decode("1.24.7")?;
 
-let compare = SemVer::decode("1.25.0")?;
+    assert_eq!(semver.major(), 1);
+    assert_eq!(semver.minor(), 24);
+    assert_eq!(semver.patch(), 7);
 
-assert!(semver < compare);
-# Ok(())
-# }
+    let compare = SemVer::decode("1.25.0")?;
+
+    assert!(semver < compare);
+
+	Ok(())
+}
+```
+
+
+## no_std
+
+this crate supports `no_std`. disable this crate's default features to turn off the `std` feature.
+
+```toml
+semprr = { version = "*", default-features = false }
 ```
 
