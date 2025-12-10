@@ -10,7 +10,7 @@ checksum = "d7c8bd561ee3d7d82e44dc5b909cef43fbe8b2c376a84f3fef219df916565121"
 
 [[package]]
 name = "semprr"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "nyarray",
 ]
