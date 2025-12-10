@@ -3,5 +3,14 @@
 version = 4
 
 [[package]]
+name = "nyarray"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ceb2b49f95e8e825a7a172ae7a502c166603ce7a84b834824b927ef26004ab1"
+
+[[package]]
 name = "semprr"
 version = "0.1.0"
+dependencies = [
+ "nyarray",
+]

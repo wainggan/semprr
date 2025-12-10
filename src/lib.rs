@@ -1,27 +1,9 @@
-//! [semantic version](https://semver.org/) decoding and encoding.
-//! 
-//! create a [`SemVer`] from scratch using [`SemVer::new()`], or create one from
-//! a string using [`SemVer::decode()`]. encode a version back into a string
-//! using [`SemVer::encode()`]. `SemVer` also implements `Ord`, allowing for
-//! simple precedence comparing.
-//! 
-//! ```
-//! # fn main() -> Result<(), Box<dyn core::error::Error>> {
-//! # use semprr::SemVer;
-//! let semver = SemVer::decode("1.24.7")?;
-//! 
-//! assert_eq!(semver.major(), 1);
-//! assert_eq!(semver.minor(), 24);
-//! assert_eq!(semver.patch(), 7);
-//! 
-//! let compare = SemVer::decode("1.25.0")?;
-//! 
-//! assert!(semver < compare);
-//! # Ok(())
-//! # }
-//! ```
+#![doc = include_str!("../readme.md")]
 
 #![no_std]
+
+#[cfg(feature = "std")]
+extern crate std;
 
 
 /// representation of a [semantic version](https://semver.org/).
@@ -30,8 +12,8 @@ pub struct SemVer<'a> {
 	major: u64,
 	minor: u64,
 	patch: u64,
-	pre: [Option<Field<'a>>; COUNT],
-	meta: [Option<Field<'a>>; COUNT],
+	pre: nyarray::switch::SwitchVec<COUNT, Field<'a>>,
+	meta: nyarray::switch::SwitchVec<COUNT, Field<'a>>,
 }
 
 const COUNT: usize = 8;
@@ -46,9 +28,7 @@ pub enum Field<'a> {
 impl<'a> SemVer<'a> {
 	/// creates a new `SemVer`.
 	/// 
-	/// note that, currently, this implementation can store at most 8
-	/// prerelease or metadata fields. iterators yielding more fields
-	/// will have those fields ignored.
+	/// currently, if `no_std`, this implementation can support at most 8 fields.
 	/// 
 	/// ## examples
 	/// 
@@ -71,24 +51,15 @@ impl<'a> SemVer<'a> {
 		pre: impl IntoIterator<Item = Field<'a>>,
 		meta: impl IntoIterator<Item = Field<'a>>,
 	) -> Self {
-		let mut pre_in = [const { None }; _];
-
-		for (i, o) in pre.into_iter().zip(pre_in.iter_mut()) {
-			*o = Some(i);
-		}
-
-		let mut meta_in = [const { None }; _];
-
-		for (i, o) in meta.into_iter().zip(meta_in.iter_mut()) {
-			*o = Some(i);
-		}
+		let pre = pre.into_iter().collect();
+		let meta = meta.into_iter().collect();
 
 		Self {
 			major,
 			minor,
 			patch,
-			pre: pre_in,
-			meta: meta_in,
+			pre,
+			meta,
 		}
 	}
 
@@ -159,7 +130,7 @@ impl<'a> SemVer<'a> {
 	/// # }
 	/// ```
 	pub fn prerelease(&self) -> impl Iterator<Item = Field<'_>> {
-		self.pre.iter().flatten().cloned()
+		self.pre.iter().cloned()
 	}
 
 	/// returns an iterator to metadata fields.
@@ -181,7 +152,7 @@ impl<'a> SemVer<'a> {
 	/// # }
 	/// ```
 	pub fn metadata(&self) -> impl Iterator<Item = Field<'_>> {
-		self.meta.iter().flatten().cloned()
+		self.meta.iter().cloned()
 	}
 
 	/// decodes a semantic version encoded string.
@@ -295,14 +266,14 @@ impl<'a> SemVer<'a> {
 			patch = try_number(patch_bytes)?;
 		}
 
-		let mut pre = [const { None }; COUNT];
-		let mut meta = [const { None }; COUNT];
+		let mut pre = nyarray::switch::SwitchVec::new();
+		let mut meta = nyarray::switch::SwitchVec::new();
 
 		#[inline]
-		fn part<'a>(bytes: &'a [u8], fields: &mut [Option<Field<'a>>; COUNT]) -> Result<(), Error> {
+		fn part<'a>(bytes: &'a [u8], fields: &mut nyarray::switch::SwitchVec<COUNT, Field<'a>>) -> Result<(), Error> {
 			let split = bytes.split(|c| *c == b'.');
 
-			for (section, set) in split.take(COUNT).zip(fields.iter_mut()) {
+			for section in split {
 				let test = try_number(section);
 				
 				let field = match test {
@@ -310,7 +281,7 @@ impl<'a> SemVer<'a> {
 					Err(_) => Field::Identifier(try_identifier(section)?),
 				};
 
-				*set = Some(field);
+				fields.push(field);
 			}
 
 			Ok(())
@@ -446,14 +417,14 @@ impl core::cmp::Ord for SemVer<'_> {
 			return cmp;
 		}
 
-		let self_len = self.pre.iter().flatten().count();
-		let other_len = other.pre.iter().flatten().count();
+		let self_len = self.pre.len();
+		let other_len = other.pre.len();
 
 		if (self_len == 0 && other_len != 0) || (self_len != 0 && other_len == 0) {
 			return other_len.cmp(&self_len);
 		}
 
-		for (x, y) in self.pre.iter().flatten().zip(other.pre.iter().flatten()) {
+		for (x, y) in self.pre.iter().zip(other.pre.iter()) {
 			match (x, y) {
 				(Field::Number(x), Field::Number(y)) => {
 					let cmp = x.cmp(y);

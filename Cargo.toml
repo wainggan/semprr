@@ -3,5 +3,14 @@ name = "semprr"
 version = "0.1.0"
 edition = "2024"
 description = "semantic versioning encoding and decoding"
+readme = "readme.md"
+license = "Apache-2.0"
+repository = "https://github.com/wainggan/semprr.git"
+
+[features]
+default = ["std"]
+std = ["nyarray/std"]
 
 [dependencies]
+nyarray = { version = "0.2.0", default-features = false }
+
