@@ -700,6 +700,27 @@ mod test {
 			SemVer::decode("9999999999999999999.999999999999999999.99999999999999999"),
 			Ok(SemVer::new(9999999999999999999, 999999999999999999, 99999999999999999, [], [])),
 		);
+
+		#[cfg(feature = "std")]
+		assert_eq!(
+			SemVer::decode("1.2.3-0.1.2.3.4.5.6.7.8.9"),
+			Ok(SemVer::new(
+				1, 2, 3,
+				[
+					Field::Number(0),
+					Field::Number(1),
+					Field::Number(2),
+					Field::Number(3),
+					Field::Number(4),
+					Field::Number(5),
+					Field::Number(6),
+					Field::Number(7),
+					Field::Number(8),
+					Field::Number(9),
+				],
+				[]
+			)),
+		);
 	}	
 
 	#[test]
