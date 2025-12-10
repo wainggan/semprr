@@ -12,5 +12,5 @@ default = ["std"]
 std = ["nyarray/std"]
 
 [dependencies]
-nyarray = { version = "0.3.0", default-features = false }
+nyarray = { version = "0.3.1", default-features = false }
 
