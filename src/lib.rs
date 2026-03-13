@@ -21,7 +21,10 @@ const COUNT: usize = 8;
 /// representation of prerelease versions or build metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Field<'a> {
+	/// represents a number.
 	Number(u64),
+	/// represents a string.
+	/// this should always be valid ascii, of characters `[A-Za-z-]`.
 	Identifier(&'a str),
 }
 
@@ -80,6 +83,14 @@ impl<'a> SemVer<'a> {
 		self.major
 	}
 
+	#[inline]
+	pub fn major_bump(&mut self) {
+		self.major += 1;
+		self.minor = 0;
+		self.patch = 0;
+		self.pre.clear();
+	}
+
 	/// returns the minor version.
 	/// 
 	/// ## examples
@@ -97,6 +108,13 @@ impl<'a> SemVer<'a> {
 		self.minor
 	}
 
+	#[inline]
+	pub fn minor_bump(&mut self) {
+		self.minor += 1;
+		self.patch = 0;
+		self.pre.clear();
+	}
+
 	/// returns the patch version.
 	/// 
 	/// ## examples
@@ -112,6 +130,12 @@ impl<'a> SemVer<'a> {
 	#[inline]
 	pub fn patch(&self) -> u64 {
 		self.patch
+	}
+
+	#[inline]
+	pub fn patch_bump(&mut self) {
+		self.patch += 1;
+		self.pre.clear();
 	}
 
 	/// returns an iterator to prerelease fields.
@@ -133,8 +157,18 @@ impl<'a> SemVer<'a> {
 	/// # }
 	/// ```
 	#[inline]
-	pub fn prerelease(&self) -> impl Iterator<Item = Field<'_>> {
+	pub fn prerelease(&self) -> impl Iterator<Item = Field<'a>> {
 		self.pre.iter().cloned()
+	}
+
+	#[inline]
+	pub fn prerelease_push(&mut self, field: Field<'a>) -> Result<(), Field<'a>> {
+		self.pre.push(field)
+	}
+
+	#[inline]
+	pub fn prerelease_clear(&mut self) {
+		self.pre.clear();
 	}
 
 	/// returns an iterator to metadata fields.
@@ -156,8 +190,18 @@ impl<'a> SemVer<'a> {
 	/// # }
 	/// ```
 	#[inline]
-	pub fn metadata(&self) -> impl Iterator<Item = Field<'_>> {
+	pub fn metadata(&self) -> impl Iterator<Item = Field<'a>> {
 		self.meta.iter().cloned()
+	}
+
+	#[inline]
+	pub fn metadata_push(&mut self, field: Field<'a>) -> Result<(), Field<'a>> {
+		self.meta.push(field)
+	}
+
+	#[inline]
+	pub fn metadata_clear(&mut self) {
+		self.meta.clear();
 	}
 
 	/// decodes a semantic version encoded string.
@@ -215,12 +259,10 @@ impl<'a> SemVer<'a> {
 	/// assert!(matches!(SemVer::decode(" 1.01.1"), Err(_)));
 	/// // etc
 	/// ```
-	pub fn decode(src: impl Into<&'a str>) -> Result<SemVer<'a>, Error> {
-		let src = src.into();
+	pub fn decode(src: &'a str) -> Result<SemVer<'a>, Error> {
+		let src_bytes = src.as_bytes();
 
-		let src = src.as_bytes();
-
-		if !src.iter().all(util_is_valid) {
+		if !src_bytes.iter().all(util_is_valid) {
 			return Err(Error::InvalidChar);
 		}
 
@@ -232,7 +274,7 @@ impl<'a> SemVer<'a> {
 			// https://semver.org/#spec-item-9
 			// https://semver.org/#spec-item-10
 			
-			let mut split = src.splitn(2, |c| *c == b'+');
+			let mut split = src_bytes.splitn(2, |c| *c == b'+');
 
 			let first = split.next().expect("unreachable");
 
@@ -401,8 +443,6 @@ impl<'a> SemVer<'a> {
 
 		Ok(())
 	}
-
-
 }
 
 impl core::cmp::Ord for SemVer<'_> {
@@ -486,7 +526,6 @@ impl core::fmt::Debug for SemVer<'_> {
 		write!(f, "(SemVer \"{}\")", self)
 	}
 }
-
 
 /// error type, generated from [`SemVer::decode()`].
 #[derive(Debug, PartialEq)]
